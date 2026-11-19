@@ -10,6 +10,7 @@ import PressableSwitch from './PressableSwitch';
 import SectionListScreen from './SectionListScreen';
 import ImageBackgroundScreen from './ImageBackgroundScreen';
 import ActivityIndicatorScreen from './ActivityIndicatorScreen'; 
+import ModalBottomSheet from './ModalBottomSheet';
 
 /*2.- Zona main */
 export default function MenuScreen() {
@@ -34,6 +35,9 @@ export default function MenuScreen() {
     case 'activityindicator':
       return <ActivityIndicatorScreen />;
 
+    case 'modalbottomsheet':
+      return <ModalBottomSheet/>;
+
     case 'menu':
     default:
       return (
@@ -46,6 +50,7 @@ export default function MenuScreen() {
           <Button title="FlatList" onPress={() => setScreen('flatlist')} />
           <Button title="ImageBackground" onPress={() => setScreen('imagebackground')} />
           <Button title="ActivityIndicator" onPress={() => setScreen('activityindicator')} />
+          <Button title="ModalBottomSheet" onPress={() => setScreen('modalbottomsheet')}/>
           
           <StatusBar style="auto" />
         </View>
