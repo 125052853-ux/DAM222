@@ -7,11 +7,37 @@ import {
   TextInput,
   Pressable,
   StyleSheet,
+  Alert,
 } from 'react-native';
+
+import { useSQLiteContext } from 'expo-sqlite';
+import { agregarUsuario } from '../services/usuariosService';
 
 export default function App() {
   const [nombre, setNombre] = useState('');
   const [edad, setEdad] = useState('');
+
+  const db = useSQLiteContext();
+
+  const guardarUsuario = async () => {
+    if (nombre.trim() === '' || edad.trim() === '') {
+      Alert.alert('Aviso', 'Completa todos los campos');
+      return;
+    }
+
+    try {
+      await agregarUsuario(db, nombre.trim(), edad);
+
+      Alert.alert('Éxito', 'Usuario agregado correctamente');
+
+      setNombre('');
+      setEdad('');
+
+    } catch (error) {
+      console.log('Error al guardar usuario:', error);
+      Alert.alert('Error', 'No se pudo guardar el usuario');
+    }
+  };
 
   return (
     <SafeAreaView style={styles.container}>
@@ -37,7 +63,10 @@ export default function App() {
           onChangeText={setEdad}
         />
 
-        <Pressable style={styles.boton}>
+        <Pressable
+          style={styles.boton}
+          onPress={guardarUsuario}
+        >
           <Text style={styles.textoBoton}>
             Agregar Usuario
           </Text>

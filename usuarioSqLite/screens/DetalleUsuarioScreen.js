@@ -1,5 +1,6 @@
 
-import React, { useState } from 'react';
+
+import React, { useState, useEffect } from 'react';
 import {
   SafeAreaView,
   View,
@@ -7,29 +8,71 @@ import {
   StyleSheet,
   Pressable,
   Modal,
+  Alert,
 } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
+import { useSQLiteContext } from 'expo-sqlite';
+import { obtenerUsuario, eliminarUsuario } from '../services/usuariosService';
 
 export default function DetalleUsuarioScreen() {
 
   const { id, nombre, edad } = useLocalSearchParams();
+  const db = useSQLiteContext();
+
+  const [usuario, setUsuario] = useState({
+    id: id,
+    nombre: nombre,
+    edad: edad,
+  });
+
+  const [modalVisible, setModalVisible] = useState(false);
+
+ 
+  useEffect(() => {
+    const cargarUsuario = async () => {
+      try {
+        const datos = await obtenerUsuario(db, id);
+        if (datos) {
+          setUsuario(datos);
+        }
+      } catch (error) {
+        console.log('Error al consultar usuario:', error);
+      }
+    };
+    cargarUsuario();
+  }, [id]);
 
   const actualizarUsuario = () => {
     router.push({
       pathname: '/actualiza',
       params: {
-        id: id,
-        nombre: nombre,
-        edad: edad
-      }
+        id: String(usuario.id),
+        nombre: usuario.nombre,
+        edad: String(usuario.edad),
+      },
     });
   };
 
-  const [modalVisible, setModalVisible] = useState(false);
-
-  const confirmarEliminacion = () => {
-    console.log('Eliminar usuario:', id);
-    setModalVisible(false);
+ 
+  const confirmarEliminacion = async () => {
+    try {
+      await eliminarUsuario(db, id);
+      setModalVisible(false);
+      Alert.alert(
+        'Éxito',
+        'Usuario eliminado correctamente',
+        [
+          {
+            text: 'Aceptar',
+            onPress: () => router.replace('/consulta'),
+          },
+        ]
+      );
+    } catch (error) {
+      console.log('Error al eliminar usuario:', error);
+      setModalVisible(false);
+      Alert.alert('Error', 'No se pudo eliminar el usuario');
+    }
   };
 
   return (
@@ -43,13 +86,13 @@ export default function DetalleUsuarioScreen() {
 
         <Text style={styles.label}>Nombre</Text>
 
-        <Text style={styles.valor}>{nombre}</Text>
+        <Text style={styles.valor}>{usuario.nombre}</Text>
 
         <View style={styles.linea} />
 
         <Text style={styles.label}>Edad</Text>
 
-        <Text style={styles.valor}>{edad} años</Text>
+        <Text style={styles.valor}>{usuario.edad} años</Text>
 
         <View style={styles.linea} />
 
@@ -93,7 +136,7 @@ export default function DetalleUsuarioScreen() {
             </Text>
 
             <Text style={styles.modalTexto}>
-              ¿Estás seguro de que deseas eliminar al usuario {nombre}?
+              ¿Estás seguro de que deseas eliminar al usuario {usuario.nombre}?
             </Text>
 
             <View style={styles.modalBotones}>

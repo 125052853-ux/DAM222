@@ -1,5 +1,5 @@
 
-import React from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   SafeAreaView,
   View,
@@ -8,33 +8,53 @@ import {
   StyleSheet,
   Pressable,
 } from 'react-native';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
+import { useSQLiteContext } from 'expo-sqlite';
+import { consultarUsuarios } from '../services/usuariosService';
 
 export default function ConsultaUsuariosScreen() {
 
-  const usuarios = [
-    { id: '1', nombre: 'Isay Guerra', edad: 22 },
-    { id: '2', nombre: 'Ana López', edad: 19 },
-  ];
+  const db = useSQLiteContext();
+
+  const [usuarios, setUsuarios] = useState([]);
+
+  const cargarUsuarios = async () => {
+    try {
+      const datos = await consultarUsuarios(db);
+      setUsuarios(datos);
+    } catch (error) {
+      console.log('Error al cargar usuarios:', error);
+    }
+  };
+
+  useFocusEffect(
+    useCallback(() => {
+      cargarUsuarios();
+    }, [])
+  );
 
   const renderTarjeta = ({ item }) => (
     <Pressable
       onPress={() => router.push({
         pathname: '/detalle',
         params: {
-          id: item.id,
+          id: String(item.id),
           nombre: item.nombre,
-          edad: item.edad
+          edad: String(item.edad)
         }
       })}
     >
       <View style={styles.card}>
 
-        <Text style={styles.nombre}>{item.nombre}</Text>
+        <Text style={styles.nombre}>
+          {item.nombre}
+        </Text>
 
         <View style={styles.linea}></View>
 
-        <Text style={styles.info}>Edad: {item.edad} años</Text>
+        <Text style={styles.info}>
+          Edad: {item.edad} años
+        </Text>
 
       </View>
     </Pressable>
@@ -50,10 +70,15 @@ export default function ConsultaUsuariosScreen() {
 
       <FlatList
         data={usuarios}
-        keyExtractor={(item) => item.id}
+        keyExtractor={(item) => String(item.id)}
         renderItem={renderTarjeta}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 20 }}
+        ListEmptyComponent={
+          <Text style={styles.vacio}>
+            No hay usuarios registrados.
+          </Text>
+        }
       />
 
     </SafeAreaView>
@@ -108,6 +133,13 @@ const styles = StyleSheet.create({
   info: {
     fontSize: 16,
     color: '#4B5563',
+  },
+
+  vacio: {
+    textAlign: 'center',
+    color: '#6B7280',
+    marginTop: 30,
+    fontSize: 16,
   },
 
 });

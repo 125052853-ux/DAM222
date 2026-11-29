@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import {
   SafeAreaView,
@@ -7,17 +6,56 @@ import {
   TextInput,
   Pressable,
   StyleSheet,
+  Alert,
 } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useSQLiteContext } from 'expo-sqlite';
+import { actualizarUsuario } from '../services/usuariosService';
 
 export default function ActualizarUsuarioScreen() {
 
   const params = useLocalSearchParams();
+  const db = useSQLiteContext();
 
   const [nombre, setNombre] = useState(String(params.nombre ?? ""));
   const [edad, setEdad] = useState(String(params.edad ?? ""));
 
-  const actualizarUsuario = () => {};
+  const actualizarUsuarioBD = async () => {
+    if (nombre.trim() === '' || edad.trim() === '') {
+      Alert.alert('Aviso', 'Completa todos los campos');
+      return;
+    }
+    if (isNaN(Number(edad)) || Number(edad) <= 0) {
+      Alert.alert('Aviso', 'Ingresa una edad válida');
+      return;
+    }
+    try {
+      await actualizarUsuario(
+        db,
+        params.id,
+        nombre.trim(),
+        edad
+      );
+      Alert.alert(
+        'Éxito',
+        'Usuario actualizado correctamente',
+        [
+          {
+            text: 'Aceptar',
+            onPress: () => router.replace({
+              pathname: '/detalle',
+              params: {
+                id: String(params.id)
+              }
+            })
+          }
+        ]
+      );
+    } catch (error) {
+      console.log('Error al actualizar usuario:', error);
+      Alert.alert('Error', 'No se pudo actualizar el usuario');
+    }
+  };
 
   return (
     <SafeAreaView style={styles.container}>
@@ -53,7 +91,7 @@ export default function ActualizarUsuarioScreen() {
 
         <Pressable
           style={styles.boton}
-          onPress={actualizarUsuario}
+          onPress={actualizarUsuarioBD}
         >
           <Text style={styles.textoBoton}>
             Guardar cambios
